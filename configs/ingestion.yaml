@@ -1,0 +1,63 @@
+lookback_hours: 48
+request_delay_seconds: 2
+publishers:
+  antara:
+    approved: false
+    seeds: []
+    approval_notes: Pending terms, robots, archive and parser audit
+  detik:
+    approved: false
+    seeds: []
+    approval_notes: Pending terms, robots, archive and parser audit
+  cnn_indonesia:
+    approved: false
+    seeds: []
+    approval_notes: Pending terms, robots, archive and parser audit
+  kompas:
+    approved: false
+    seeds: []
+    approval_notes: Pending terms, robots, archive and parser audit
+  liputan6:
+    approved: false
+    seeds: []
+    approval_notes: Pending terms, robots, archive and parser audit
+  cnbc_indonesia:
+    approved: false
+    seeds: []
+    approval_notes: Pending terms, robots, archive and parser audit
+  kontan:
+    approved: false
+    seeds: []
+    approval_notes: Pending terms, robots, archive and parser audit
+  bisnis:
+    approved: false
+    seeds: []
+    approval_notes: Pending terms, robots, archive and parser audit
+  idxchannel:
+    approved: false
+    seeds: []
+    approval_notes: Pending terms, robots, archive and parser audit
+  investor:
+    approved: false
+    seeds: []
+    approval_notes: Pending terms, robots, archive and parser audit
+  katadata:
+    approved: false
+    seeds: []
+    approval_notes: Pending terms, robots, archive and parser audit
+  tempo:
+    approved: false
+    seeds: []
+    approval_notes: Pending terms, robots, archive and parser audit
+  media_indonesia:
+    approved: false
+    seeds: []
+    approval_notes: Pending terms, robots, archive and parser audit
+  tek_id:
+    approved: false
+    seeds: []
+    approval_notes: Pending terms, robots, archive and parser audit
+  dailysocial:
+    approved: false
+    seeds: []
+    approval_notes: Pending terms, robots, archive and parser audit

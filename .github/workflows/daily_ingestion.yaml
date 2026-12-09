@@ -1,0 +1,25 @@
+name: Daily ingestion (manual until approved)
+on:
+  workflow_dispatch:
+    inputs:
+      source:
+        required: true
+        type: string
+# Add schedule cron 0 18 * * * only after pilot approval.
+concurrency:
+  group: ingestion
+  cancel-in-progress: false
+jobs:
+  ingest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - run: uv sync
+      - run: uv run newsintel ingest --source "$SOURCE" --limit 20
+        env:
+          SOURCE: ${{ inputs.source }}
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          S3_ENDPOINT_URL: ${{ secrets.S3_ENDPOINT_URL }}
+          S3_ACCESS_KEY: ${{ secrets.S3_ACCESS_KEY }}
+          S3_SECRET_KEY: ${{ secrets.S3_SECRET_KEY }}

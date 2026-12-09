@@ -1,48 +1,52 @@
-# Canonical taxonomy and publisher-category mapping configuration.
-
-schema_version: "1.0"
-taxonomy_version: "0.1.0"
-status: "provisional"
-labeling_strategy: "single_label_dominant_focus"
-
+schema_version: '1.0'
+taxonomy_version: 0.1.0
+status: provisional
+labeling_strategy: single_label_dominant_focus
 canonical_classes:
-  - id: "finance"
-    display_name: "Finance"
-    description: "Financial markets, institutions, monetary conditions, and financial products/services."
-  - id: "politics"
-    display_name: "Politics"
-    description: "Domestic Indonesian political institutions, actors, processes, and political decision-making."
-  - id: "business"
-    display_name: "Business"
-    description: "Company and industry commercial activity, performance, strategy, and operations."
-  - id: "technology"
-    display_name: "Technology"
-    description: "Technology development, digital systems, software, AI, cybersecurity, devices, and technical innovation."
-  - id: "international_news"
-    display_name: "International News"
-    description: "Foreign and cross-border affairs not more accurately classified by a dedicated subject class."
-
+- id: finance
+  display_name: Finance
+  description: Financial markets, institutions, monetary conditions, and financial
+    products/services.
+- id: politics
+  display_name: Politics
+  description: Domestic Indonesian political institutions, actors, processes, and
+    political decision-making.
+- id: business
+  display_name: Business
+  description: Company and industry commercial activity, performance, strategy, and
+    operations.
+- id: technology
+  display_name: Technology
+  description: Technology development, digital systems, software, AI, cybersecurity,
+    devices, and technical innovation.
+- id: international_news
+  display_name: International News
+  description: Foreign and cross-border affairs not more accurately classified by
+    a dedicated subject class.
 workflow_statuses:
-  - "mapping_candidate"
-  - "human_verified"
-  - "review_required"
-  - "excluded"
-
+- mapping_candidate
+- human_verified
+- review_required
+- excluded
 source_category_mappings:
   antara: []
   detik: []
   cnn_indonesia: []
   cnbc_indonesia: []
-
-# Plan mapping entry shape (copy only after observing a real raw category):
-# - raw_category: "<exact observed category>"
-#   candidate_label: "finance"
-#   mapping_status: "candidate"
-#   notes: "Reason and pilot-audit result."
-
+  kompas: []
+  liputan6: []
+  kontan: []
+  bisnis: []
+  idxchannel: []
+  investor: []
+  katadata: []
+  tempo: []
+  media_indonesia: []
+  tek_id: []
+  dailysocial: []
 policy:
   require_one_canonical_label: true
   allow_unresolved_records: true
-  unresolved_status: "review_required"
+  unresolved_status: review_required
   model_predictions_are_ground_truth: false
   gold_evaluation_requires_human_verification: true
