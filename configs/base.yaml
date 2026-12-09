@@ -1,0 +1,7 @@
+seed: 42
+deterministic: false
+log_level: INFO
+paths:
+  data: data
+  runs: experiments/runs
+  artifacts: artifacts

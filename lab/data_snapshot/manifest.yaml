@@ -1,0 +1,54 @@
+# Final Project dataset snapshot manifest.
+# This is a template. Fill counts, timestamps, hashes, and artifact locations
+# only after collection, validation, and snapshot freeze have actually occurred.
+
+manifest_schema_version: "1.0"
+dataset:
+  name: "indonesian_news_text_mining"
+  version: "v0.1.0"
+  language: "id"
+  publication_period:
+    start_date: "2026-01-01"
+    end_date: "2026-12-08"
+    date_field_for_eligibility: "published_at"
+  collection:
+    sources:
+      - "antara"
+      - "detik"
+      - "cnn_indonesia"
+      - "cnbc_indonesia"
+    collection_started_at: null
+    snapshot_frozen_at: null
+    methods:
+      - "RSS or public index discovery where available"
+      - "HTTP web scraping and main-text extraction where permitted"
+  volume:
+    official_minimum_valid_unique_records: 5000
+    planned_raw_candidate_target_min: 5500
+    planned_raw_candidate_target_max: 6000
+    raw_candidate_records: null
+    records_after_url_deduplication: null
+    valid_unique_records: null
+    excluded_records: null
+    records_requiring_label_review: null
+    valid_records_by_class:
+      finance: null
+      politics: null
+      business: null
+      technology: null
+      international_news: null
+    records_by_source: null
+  taxonomy:
+    version: "0.1.0"
+    mapping_file: "src/newsintel/config/labels/label_map.yaml"
+    labeling_guidelines: "docs/taxonomy/labeling_guidelines.md"
+  provenance:
+    code_commit: null
+    data_file_format: null
+    data_artifact_location: null
+    sha256_checksum: null
+    preprocessing_version: null
+    deduplication_policy_version: null
+  notes: >-
+    Big no to replace null values with estimates. Record measured counts and actual
+    timestamps after the dataset has been collected, validated, and frozen.

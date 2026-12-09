@@ -1,0 +1,3 @@
+# Example override; no model choices are fixed here.
+seed: 42
+log_level: DEBUG
