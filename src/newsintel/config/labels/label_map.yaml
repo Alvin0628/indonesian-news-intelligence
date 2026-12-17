@@ -25,6 +25,7 @@ canonical_classes:
     a dedicated subject class.
 workflow_statuses:
 - mapping_candidate
+- label_conflict
 - human_verified
 - review_required
 - excluded
