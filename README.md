@@ -1,3 +1,7 @@
+# ANTARA template v2 — latest upgrade
+
+For installation, additive migration, repair of existing articles from R2, six-channel discovery, automatic labelling and label-quality audit, follow **[docs/ANTARA_BACKFILL.md](docs/ANTARA_BACKFILL.md)**. The instructions in that runbook supersede the older pilot instructions below.
+
 # Indonesian News Intelligence
 
 ## Project overview
@@ -99,6 +103,7 @@ PostgreSQL also maintains the operational state of the ingestion pipeline:
 | `articles` | Structured article content |
 | `article_labels` | Candidate and verified labels |
 | `ingestion_coverage` | Recorded discovery scope and status |
+| `article_discoveries` | Observed channel, listing URL, page number, run and timestamp |
 
 #### Gold — Research dataset
 
