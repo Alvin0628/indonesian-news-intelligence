@@ -9,7 +9,8 @@ class Article(BaseModel):
     published_at: datetime
     raw_category: str | None = None
     parser_version: str = '0.1'
-def parse(html, selector):
+    dateline: str | None = None
+def parse(html, selector, body_override=None):
     soup=BeautifulSoup(html,'html.parser')
     def meta(key):
         tag=soup.find('meta',attrs={'property':key}) or soup.find('meta',attrs={'name':key})
@@ -29,8 +30,8 @@ def parse(html, selector):
     date=node.get('datePublished') or meta('article:published_time')
     category=node.get('articleSection') or meta('article:section')
     if isinstance(category,list): category=category[-1] if category else None
-    body=node.get('articleBody')
-    if not body:
+    body=body_override if body_override is not None else node.get('articleBody')
+    if body_override is None and not body:
         root=soup.select_one(selector) or soup.select_one('article')
         if root:
             for bad in root.select('script,style,aside,nav,figure,footer'): bad.decompose()

@@ -6,6 +6,7 @@ from newsintel.ingestion.parser import parse
 def test_adapter(source):
     adapter=importlib.import_module('newsintel.ingestion.sources.'+source)
     html='<meta property="og:title" content="Test"><meta property="article:published_time" content="2026-12-01T10:00:00+07:00"><article><p>'+('synthetic article content '*10)+'</p></article>'
+    if source=='antara': html=html.replace('<article>','<div class="wrap__article-detail-content post-content">').replace('</article>','</div>')
     assert adapter.parse_article(html).title=='Test'
 def test_host():
     assert allowed('https://www.detik.com/a','detik.com')
