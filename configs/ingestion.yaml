@@ -32,15 +32,39 @@ publishers:
           first_url: "https://www.antaranews.com/dunia"
           url_template: "https://www.antaranews.com/dunia/{page}"
           candidate_label: international_news
-    approval_notes: Institutional permission reported by operator (2026-12-11); retain written approval locally. Robots and access restrictions still enforced.
+    approval_notes: tba
   detik:
     approved: false
     seeds: []
     approval_notes: Pending terms, robots, archive and parser audit
   cnn_indonesia:
-    approved: false
-    seeds: []
-    approval_notes: Pending terms, robots, archive and parser audit
+    approved: true
+    seeds: [https://www.cnnindonesia.com/politik/indeks/4, https://www.cnnindonesia.com/internasional/indeks/6, https://www.cnnindonesia.com/keuangan/indeks/38, https://www.cnnindonesia.com/bisnis/indeks/40, https://www.cnnindonesia.com/teknologi/indeks/8]
+    historical_discovery:
+      strategy: numbered_pagination
+      max_pages: 200
+      channels:
+        - name: politik
+          first_url: "https://www.cnnindonesia.com/politik/indeks/4"
+          url_template: "https://www.cnnindonesia.com/politik/indeks/4?page={page}"
+          candidate_label: politics
+        - name: internasional
+          first_url: "https://www.cnnindonesia.com/internasional/indeks/6"
+          url_template: "https://www.cnnindonesia.com/internasional/indeks/6?page={page}"
+          candidate_label: international_news
+        - name: keuangan
+          first_url: "https://www.cnnindonesia.com/keuangan/indeks/38"
+          url_template: "https://www.cnnindonesia.com/keuangan/indeks/38?page={page}"
+          candidate_label: finance
+        - name: bisnis
+          first_url: "https://www.cnnindonesia.com/bisnis/indeks/40"
+          url_template: "https://www.cnnindonesia.com/bisnis/indeks/40?page={page}"
+          candidate_label: business
+        - name: teknologi
+          first_url: "https://www.cnnindonesia.com/teknologi/indeks/8"
+          url_template: "https://www.cnnindonesia.com/teknologi/indeks/8?page={page}"
+          candidate_label: technology
+    approval_notes: tba
   kompas:
     approved: false
     seeds: []

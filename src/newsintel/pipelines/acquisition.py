@@ -22,7 +22,7 @@ def run(engine,store,source,start,end,mode,limit,channel=None,max_pages=None,dis
     if start_page != 1 and (not numbered or mode!='backfill' or not channel): raise ValueError('start_page requires numbered backfill and one channel')
     if not 1<=start_page<= (max_pages if max_pages is not None else profile.get('historical_discovery',{}).get('max_pages',100)): raise ValueError('invalid page bounds')
     seeds=archive_seeds(profile,adapter,start,end) if mode=='backfill' and not numbered else profile['seeds'] if mode=='incremental' else []
-    if (channel is not None or discover_only) and not (numbered or (mode=='recovery' and channel and not discover_only and source=='antara')): raise ValueError('channel/discover-only currently require numbered backfill')
+    if (channel is not None or discover_only) and not (numbered or (mode=='recovery' and channel and not discover_only and source in ('antara','cnn_indonesia'))): raise ValueError('channel/discover-only currently require numbered backfill')
     if mode=='incremental' and not seeds: raise ValueError('verified seeds required')
     mapping=yaml.safe_load(Path('src/newsintel/config/labels/label_map.yaml').read_text())['source_category_mappings'][source]
     run_id=uuid.uuid4().hex; now=lambda:datetime.now(timezone.utc)
@@ -78,16 +78,18 @@ def run(engine,store,source,start,end,mode,limit,channel=None,max_pages=None,dis
                     candidate=next((x['candidate_label'] for x in mapping if x['raw_category'].casefold()==(article.raw_category or '').casefold()),None)
                     with engine.begin() as c:
                         upsert(c,m.articles,dict(url=url,source=source,scraped_at=now(),content_hash=digest,**data),['url'])
-                        if source != 'antara' and not c.execute(select(m.labels.c.url).where(m.labels.c.url==url)).first(): c.execute(m.labels.insert().values(url=url,candidate_label=candidate,status='mapping_candidate' if candidate else 'review_required'))
+                        if source not in ('antara','cnn_indonesia') and not c.execute(select(m.labels.c.url).where(m.labels.c.url==url)).first(): c.execute(m.labels.insert().values(url=url,candidate_label=candidate,status='mapping_candidate' if candidate else 'review_required'))
                     state='parsed'; parsed+=1
                 error=None; stop=False
             except Exception as e:
-                state='failed';error=type(e).__name__;failed+=1
+                state = 'failed'
+                error = f'{type(e).__name__}: {str(e)}'
+                failed += 1
                 stop=isinstance(e,PermissionError) or (isinstance(e,httpx.HTTPStatusError) and e.response.status_code in (401,403,429,503))
             with engine.begin() as c:
                 upsert(c,m.registry,dict(url=url,source=source,status=state,error=error),['url']);upsert(c,m.items,dict(run_id=run_id,url=url,status=state,error=error),['run_id','url'])
             if stop: break
-        label_result=label(engine,source,apply=True) if source=='antara' else None
+        label_result=label(engine,source,apply=True) if source in ('antara','cnn_indonesia') else None
         status='discovery_only' if discover_only else 'partial' if failed or len(candidates)>attempted or truncated else 'discovery_complete'
     finally:
         fetch.close()

@@ -30,9 +30,10 @@ def resolve(channels, mapping):
 
 
 def label(engine, source, apply=False):
-    if source != 'antara':
-        raise ValueError('channel labeling currently validated for ANTARA only')
+    if source not in ('antara','cnn_indonesia'):
+        raise ValueError('unsupported channel labeling source')
     mapping = channel_mapping(source)
+    policy_version = POLICY_VERSION if source == 'antara' else 'cnn-channel-v1'
     with engine.begin() as c:
         evidence=defaultdict(set)
         for url, channel in c.execute(select(m.discoveries.c.article_url,m.discoveries.c.channel).where(m.discoveries.c.source==source).distinct()):
@@ -43,8 +44,8 @@ def label(engine, source, apply=False):
             if status in ('human_verified','excluded') or verified is not None:
                 counts['protected']+=1; continue
             candidate, state, notes=resolve(evidence[url],mapping); counts[state]+=1
-            changed.append(dict(url=url,candidate_label=candidate,status=state,label_policy_version=POLICY_VERSION,label_notes=notes))
+            changed.append(dict(url=url,candidate_label=candidate,status=state,label_policy_version=policy_version,label_notes=notes))
         if apply:
             for i in range(0,len(changed),500):
                 stmt=insert(m.labels).values(changed[i:i+500]); c.execute(stmt.on_conflict_do_update(index_elements=['url'],set_={k:getattr(stmt.excluded,k) for k in ('candidate_label','status','label_policy_version','label_notes')},where=or_(m.labels.c.status.is_(None),~m.labels.c.status.in_(['human_verified','excluded'])) & m.labels.c.verified_label.is_(None)))
-    return {'source':source,'applied':apply,'total':len(rows),'counts':dict(counts),'policy_version':POLICY_VERSION}
+    return {'source':source,'applied':apply,'total':len(rows),'counts':dict(counts),'policy_version':policy_version}
