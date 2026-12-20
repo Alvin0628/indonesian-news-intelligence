@@ -7,7 +7,9 @@ from sqlalchemy.dialects.postgresql import insert
 from newsintel.storage import models as m
 
 POLICY_VERSION = 'antara-channel-v1'
-CANONICAL = {'politics','technology','finance','business','international_news'}
+CHANNEL_POLICIES = {'antara': POLICY_VERSION, 'cnn_indonesia': 'cnn-channel-v1', 'idxchannel': 'idx-channel-v2'}
+TAXONOMY_VERSION = '0.2.0'
+CANONICAL = {'politics','technology','finance','business','international_news','market_news'}
 
 
 def channel_mapping(source):
@@ -30,22 +32,23 @@ def resolve(channels, mapping):
 
 
 def label(engine, source, apply=False):
-    if source not in ('antara','cnn_indonesia'):
+    if source not in CHANNEL_POLICIES:
         raise ValueError('unsupported channel labeling source')
     mapping = channel_mapping(source)
-    policy_version = POLICY_VERSION if source == 'antara' else 'cnn-channel-v1'
+    policy_version = CHANNEL_POLICIES[source]
     with engine.begin() as c:
         evidence=defaultdict(set)
         for url, channel in c.execute(select(m.discoveries.c.article_url,m.discoveries.c.channel).where(m.discoveries.c.source==source).distinct()):
             evidence[url].add(channel)
         rows=c.execute(select(m.articles.c.url,m.labels.c.status,m.labels.c.verified_label).select_from(m.articles.outerjoin(m.labels)).where(m.articles.c.source==source)).all()
-        counts=Counter(); changed=[]
+        counts=Counter(); candidate_counts=Counter(); changed=[]
         for url, status, verified in rows:
             if status in ('human_verified','excluded') or verified is not None:
                 counts['protected']+=1; continue
             candidate, state, notes=resolve(evidence[url],mapping); counts[state]+=1
+            if candidate is not None: candidate_counts[candidate]+=1
             changed.append(dict(url=url,candidate_label=candidate,status=state,label_policy_version=policy_version,label_notes=notes))
         if apply:
             for i in range(0,len(changed),500):
                 stmt=insert(m.labels).values(changed[i:i+500]); c.execute(stmt.on_conflict_do_update(index_elements=['url'],set_={k:getattr(stmt.excluded,k) for k in ('candidate_label','status','label_policy_version','label_notes')},where=or_(m.labels.c.status.is_(None),~m.labels.c.status.in_(['human_verified','excluded'])) & m.labels.c.verified_label.is_(None)))
-    return {'source':source,'applied':apply,'total':len(rows),'counts':dict(counts),'policy_version':policy_version}
+    return {'source':source,'applied':apply,'total':len(rows),'counts':dict(counts),'candidate_counts':dict(candidate_counts),'policy_version':policy_version}

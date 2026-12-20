@@ -23,7 +23,7 @@ def main():
     p.add_argument('--start-date',type=date.fromisoformat);p.add_argument('--end-date',type=date.fromisoformat)
     p.add_argument('--limit',type=int,help='ingest default: 20; reparse default: all old-parser rows')
     p.add_argument('--listing');p.add_argument('--listing-url');p.add_argument('--article')
-    p.add_argument('--channel');p.add_argument('--max-pages',type=int);p.add_argument('--start-page',type=int,help='numbered backfill: first page (requires one channel); max-pages is the final page');p.add_argument('--discover-only',action='store_true')
+    p.add_argument('--channel');p.add_argument('--max-pages',type=int,help='numbered: final listing page; IDX: maximum requests per date/channel (including first page)');p.add_argument('--start-page',type=int,help='numbered backfill: first page (requires one channel); max-pages is the final page');p.add_argument('--discover-only',action='store_true')
     p.add_argument('--apply',action='store_true',help='commit reparse or label changes; otherwise preview only')
     p.add_argument('--output',help='new CSV path for label-sample');p.add_argument('--input',help='reviewed CSV for label-score');p.add_argument('--key',help='separate sampling key CSV')
     p.add_argument('--per-label',type=int,default=30);p.add_argument('--seed',type=int,default=42)

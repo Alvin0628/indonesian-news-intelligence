@@ -10,7 +10,8 @@ from newsintel.storage import models as m
 from newsintel.storage.database import upsert
 from newsintel.ingestion.discovery import collect
 from newsintel.ingestion.http_client import Fetcher
-from newsintel.pipelines.labeling import label
+from newsintel.pipelines.labeling import label, CHANNEL_POLICIES
+from newsintel.ingestion.daily_archive import daily_collect
 from newsintel.pipelines.quality import content_hash
 
 def run(engine,store,source,start,end,mode,limit,channel=None,max_pages=None,discover_only=False,start_page=1):
@@ -19,11 +20,13 @@ def run(engine,store,source,start,end,mode,limit,channel=None,max_pages=None,dis
     if not profile['approved']: raise ValueError('publisher approval required')
     adapter=importlib.import_module('newsintel.ingestion.sources.'+source)
     numbered=mode in ('backfill','incremental') and profile.get('historical_discovery',{}).get('strategy')=='numbered_pagination'
+    daily=mode in ('backfill','incremental') and profile.get('historical_discovery',{}).get('strategy')=='daily_load_more'
+    scoped=numbered or daily
     if start_page != 1 and (not numbered or mode!='backfill' or not channel): raise ValueError('start_page requires numbered backfill and one channel')
     if not 1<=start_page<= (max_pages if max_pages is not None else profile.get('historical_discovery',{}).get('max_pages',100)): raise ValueError('invalid page bounds')
-    seeds=archive_seeds(profile,adapter,start,end) if mode=='backfill' and not numbered else profile['seeds'] if mode=='incremental' else []
-    if (channel is not None or discover_only) and not (numbered or (mode=='recovery' and channel and not discover_only and source in ('antara','cnn_indonesia'))): raise ValueError('channel/discover-only currently require numbered backfill')
-    if mode=='incremental' and not seeds: raise ValueError('verified seeds required')
+    seeds=archive_seeds(profile,adapter,start,end) if mode=='backfill' and not scoped else profile['seeds'] if mode=='incremental' else []
+    if (channel is not None or discover_only) and not (scoped or (mode=='recovery' and channel and not discover_only and source in CHANNEL_POLICIES)): raise ValueError('channel/discover-only require scoped discovery')
+    if mode=='incremental' and not scoped and not seeds: raise ValueError('verified seeds required')
     mapping=yaml.safe_load(Path('src/newsintel/config/labels/label_map.yaml').read_text())['source_category_mappings'][source]
     run_id=uuid.uuid4().hex; now=lambda:datetime.now(timezone.utc)
     with engine.begin() as c:
@@ -45,6 +48,11 @@ def run(engine,store,source,start,end,mode,limit,channel=None,max_pages=None,dis
             spec=profile['historical_discovery']; channels=[x for x in spec['channels'] if channel is None or x['name']==channel]
             cap=(1 if mode=='incremental' else spec['max_pages']) if max_pages is None else min(max_pages,spec['max_pages'])
             found,pages,truncated,reports=numbered_collect(fetch,adapter,channels,cap,persist,start_page=start_page)
+        elif daily:
+            spec=profile['historical_discovery']
+            channels=[x for x in spec['channels'] if channel is None or x['name']==channel]
+            cap=spec['max_pages'] if max_pages is None else min(max_pages,spec['max_pages'])
+            found,pages,truncated,reports=daily_collect(fetch,adapter,channels,cap,persist,start,end)
         else:
             found, pages, truncated = collect(fetch, adapter, seeds, max_pages or profile.get('max_pages', 10), profile.get('next_selector', 'a[rel="next"], link[rel="next"]'), on_page=persist)
         urls.update(found)
@@ -52,7 +60,7 @@ def run(engine,store,source,start,end,mode,limit,channel=None,max_pages=None,dis
         # Recovery explicitly retries pending/failed URLs without rediscovery.
         with engine.connect() as c:
             query=select(m.registry.c.url).where(m.registry.c.source==source,m.registry.c.status.in_(['pending','failed','out_of_window'] if mode=='backfill' else ['pending','failed']))
-            if mode in ('backfill','incremental') and numbered: query=query.where(m.registry.c.url.in_(select(m.discoveries.c.article_url).where(m.discoveries.c.run_id==run_id)))
+            if mode in ('backfill','incremental') and scoped: query=query.where(m.registry.c.url.in_(select(m.discoveries.c.article_url).where(m.discoveries.c.run_id==run_id)))
             elif mode=='backfill': query=query.where(m.registry.c.url.in_(found))
             if mode=='recovery' and channel:
                 query=query.where(m.registry.c.url.in_(select(m.discoveries.c.article_url).where(m.discoveries.c.source==source,m.discoveries.c.channel==channel)))
@@ -70,7 +78,7 @@ def run(engine,store,source,start,end,mode,limit,channel=None,max_pages=None,dis
                 else:
                     html=fetch.get(url);key,digest=store.save(source,html)
                     with engine.begin() as c: upsert(c,m.raw,dict(url=url,object_key=key,sha256=digest),['url'])
-                article=adapter.parse_article(html)
+                article=adapter.parse_article(html,expected_url=url) if source=='idxchannel' else adapter.parse_article(html)
                 if not start<=article.published_at<end:
                     state='out_of_window'; outside+=1 # retained for explicit historical runs
                 else:
@@ -78,7 +86,7 @@ def run(engine,store,source,start,end,mode,limit,channel=None,max_pages=None,dis
                     candidate=next((x['candidate_label'] for x in mapping if x['raw_category'].casefold()==(article.raw_category or '').casefold()),None)
                     with engine.begin() as c:
                         upsert(c,m.articles,dict(url=url,source=source,scraped_at=now(),content_hash=digest,**data),['url'])
-                        if source not in ('antara','cnn_indonesia') and not c.execute(select(m.labels.c.url).where(m.labels.c.url==url)).first(): c.execute(m.labels.insert().values(url=url,candidate_label=candidate,status='mapping_candidate' if candidate else 'review_required'))
+                        if source not in CHANNEL_POLICIES and not c.execute(select(m.labels.c.url).where(m.labels.c.url==url)).first(): c.execute(m.labels.insert().values(url=url,candidate_label=candidate,status='mapping_candidate' if candidate else 'review_required'))
                     state='parsed'; parsed+=1
                 error=None; stop=False
             except Exception as e:
@@ -89,8 +97,8 @@ def run(engine,store,source,start,end,mode,limit,channel=None,max_pages=None,dis
             with engine.begin() as c:
                 upsert(c,m.registry,dict(url=url,source=source,status=state,error=error),['url']);upsert(c,m.items,dict(run_id=run_id,url=url,status=state,error=error),['run_id','url'])
             if stop: break
-        label_result=label(engine,source,apply=True) if source in ('antara','cnn_indonesia') else None
-        status='discovery_only' if discover_only else 'partial' if failed or len(candidates)>attempted or truncated else 'discovery_complete'
+        label_result=label(engine,source,apply=True) if source in CHANNEL_POLICIES and not (daily and discover_only) else None
+        status='partial' if daily and discover_only and truncated else 'discovery_only' if discover_only else 'partial' if failed or len(candidates)>attempted or truncated else 'discovery_complete'
     finally:
         fetch.close()
         with engine.begin() as c:

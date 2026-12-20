@@ -86,9 +86,19 @@ publishers:
     seeds: []
     approval_notes: Pending terms, robots, archive and parser audit
   idxchannel:
-    approved: false
-    seeds: []
-    approval_notes: Pending terms, robots, archive and parser audit
+    approved: true
+    seeds: [https://www.idxchannel.com/indeks]
+    historical_discovery:
+      strategy: daily_load_more
+      max_pages: 100
+      channels:
+        - name: market-news
+          idkanal: "1"
+          candidate_label: market_news
+        - name: technology
+          idkanal: "89397"
+          candidate_label: technology
+    approval_notes: Daily index and parser inspected offline; enable after permission and live fragment check.
   investor:
     approved: false
     seeds: []

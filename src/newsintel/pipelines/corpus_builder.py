@@ -7,8 +7,8 @@ import pandas as pd
 from sqlalchemy import select, or_, func
 from newsintel.storage import models as m
 from newsintel.storage.object_store import Store
-from newsintel.ingestion.sources.antara import PARSER_VERSION
-from newsintel.pipelines.labeling import CANONICAL
+from newsintel.ingestion.sources import antara, cnn_indonesia, idxchannel
+from newsintel.pipelines.labeling import CANONICAL, TAXONOMY_VERSION
 
 
 def eligible_query(start_date, end_date):
@@ -21,11 +21,13 @@ def eligible_query(start_date, end_date):
         m.articles.c.published_at>=start,m.articles.c.published_at<end,
         func.length(func.trim(m.articles.c.title))>0,func.length(func.trim(m.articles.c.main_text))>0,
         func.length(m.articles.c.content_hash)==64,
-        or_(m.articles.c.source!='antara',m.articles.c.parser_version==PARSER_VERSION)
+        or_(m.articles.c.source!='antara',m.articles.c.parser_version==antara.PARSER_VERSION),
+        or_(m.articles.c.source!='cnn_indonesia',m.articles.c.parser_version==cnn_indonesia.PARSER_VERSION),
+        or_(m.articles.c.source!='idxchannel',m.articles.c.parser_version==idxchannel.PARSER_VERSION)
     ).order_by(m.articles.c.url)
 
 
-def export(engine, version, minimum=5000, start_date=date(2026,1,1),end_date=date(2026,12,8)):
+def export(engine, version, minimum=5000, start_date=date(2026,1,1),end_date=date(2026,12,11)):
     if not version.isidentifier() or minimum<1: raise ValueError('invalid version or minimum')
     with engine.connect() as c:
         df=pd.read_sql(eligible_query(start_date,end_date),c)
@@ -37,7 +39,7 @@ def export(engine, version, minimum=5000, start_date=date(2026,1,1),end_date=dat
     df['split']=df.content_hash.map(lambda h: 'train' if int(h[:8],16)%100<80 else ('validation' if int(h[:8],16)%100<90 else 'test'))
     path=Path('data/processed')/version;path.mkdir(parents=True,exist_ok=False)
     file=path/'articles.parquet';df.to_parquet(file,index=False)
-    manifest={'version':version,'status':'draft_requires_near_duplicate_audit','count':len(df),'sha256':hashlib.sha256(file.read_bytes()).hexdigest(),'classes':df.verified_label.value_counts().to_dict(),'splits':df.split.value_counts().to_dict(),'start_date':str(start_date),'end_date_inclusive':str(end_date),'timezone':'Asia/Jakarta','excluded_conflicting_hashes':len(conflicts)}
+    manifest={'version':version,'taxonomy_version':TAXONOMY_VERSION,'status':'draft_requires_near_duplicate_audit','count':len(df),'sha256':hashlib.sha256(file.read_bytes()).hexdigest(),'classes':df.verified_label.value_counts().to_dict(),'splits':df.split.value_counts().to_dict(),'start_date':str(start_date),'end_date_inclusive':str(end_date),'timezone':'Asia/Jakarta','excluded_conflicting_hashes':len(conflicts)}
     (path/'manifest.json').write_text(json.dumps(manifest,indent=2))
     store=Store();bucket=os.environ.get('DATASET_BUCKET','newsintel-datasets')
     for f in (file,path/'manifest.json'):
