@@ -149,3 +149,13 @@ A model prediction must be stored separately from all ground-truth/source-label 
 | Technology | 89397 | `technology` | Distinguish technical developments from business or political coverage. |
 
 The mappings are implemented in `configs/ingestion.yaml` with policy `idx-channel-v2`. Taxonomy 0.2.0 introduces Market News as the sixth canonical class. Prior ANTARA/CNN candidates are retained for now; audit their finance and business candidates against the new market-news boundary during corpus construction, especially ANTARA Bursa. Existing verified labels are protected and may require human re-review under the revised taxonomy. The raw publisher channel is preserved separately. Conflicts or missing evidence require review; sample agreement is not population-wide accuracy.
+
+
+## Media Indonesia source mappings
+
+| Observed channel | Candidate class |
+| --- | --- |
+| politik-dan-hukum | politics |
+| internasional | international_news |
+
+I apply these weak labels using discovery provenance and policy `media-channel-v1`. Legal news may not always fit the domestic political class, and international stories may be primarily about another domain. I review samples against the same six-class semantic definitions rather than assuming channel membership is ground truth. Taxonomy version 0.2.0 remains unchanged.

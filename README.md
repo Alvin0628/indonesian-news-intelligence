@@ -14,12 +14,12 @@ I designed a modular Python ingestion pipeline to collect, process, and store In
 
 I selected four publishers for my historical research corpus, while retaining other adapter stubs for future expansion. I keep six canonical classes: **Finance, Market News, Business, Politics, Technology, and International News**.
 
-| Publisher | Current target channels | Status |
-|---|---|---|
-| ANTARA | Politik, Tekno, Finansial, Bursa, Bisnis, Dunia | Historical ingestion and label review completed |
-| CNN Indonesia | Politik, Internasional, Keuangan, Bisnis, Teknologi | Historical ingestion and label review completed |
-| IDX Channel | Market News, Technology | Historical discovery and recovery completed; labeling audit pending |
-| Media Indonesia | Politics, International News | Planned |
+| Publisher       | Current target channels                             | Status                                                                |
+| --------------- | --------------------------------------------------- | --------------------------------------------------------------------- |
+| ANTARA          | Politik, Tekno, Finansial, Bursa, Bisnis, Dunia     | Historical ingestion and label review completed                       |
+| CNN Indonesia   | Politik, Internasional, Keuangan, Bisnis, Teknologi | Historical ingestion and label review completed                       |
+| IDX Channel     | Market News, Technology                             | Historical acquisition and label audit completed (operator confirmed) |
+| Media Indonesia | Politik dan Hukum, Internasional                    | Adapter and offline tests completed; live acquisition pending         |
 
 My historical research period is January 1–December 11, 2026 (Asia/Jakarta), inclusive. I collect as many eligible articles as feasible, with a minimum requirement of 5,000 valid unique records after quality control.
 
@@ -60,11 +60,11 @@ I extract article fields using JSON-LD, HTML metadata, and publisher-specific CS
 
 I designed three ingestion modes:
 
-| Mode | Purpose |
-|---|---|
-| Historical backfill | Collect articles within a specified historical period. |
-| Incremental | Discover new articles daily and skip successfully processed URLs. |
-| Recovery | Revisit a specified period or retry unfinished records. |
+| Mode                | Purpose                                                           |
+| ------------------- | ----------------------------------------------------------------- |
+| Historical backfill | Collect articles within a specified historical period.            |
+| Incremental         | Discover new articles daily and skip successfully processed URLs. |
+| Recovery            | Revisit a specified period or retry unfinished records.           |
 
 My planned incremental schedule is once per day with a provisional 48-hour discovery lookback. If raw HTML already exists in R2, I can reuse it for parsing rather than downloading it again.
 
@@ -86,20 +86,20 @@ This layer preserves the original input for debugging, reproducibility, and pars
 
 I transform raw HTML into a consistent article schema and store the results in PostgreSQL. This includes the article URL, publisher, title, main text, publication date, scraping timestamp, raw category, and parser version.
 
-I map observed publisher channel membership to my six canonical classes using a YAML configuration and preserve listing provenance. IDX Market News proposes the separate market_news class; IDX Technology proposes technology. Market News focuses on traded assets, securities and market movements, whereas Finance focuses on institutions, services and monetary policy. Other publishers retain their existing candidate mappings pending a cross-publisher semantic review. I keep the original category, candidate label, and human-verified label separate so that automatic mapping does not become unverified ground truth.
+I map observed publisher channel membership to my six canonical classes using a YAML configuration and preserve listing provenance. IDX Market News proposes the separate market_news class; IDX Technology proposes technology. Market News focuses on traded assets, securities and market movements, whereas Finance focuses on institutions, services and monetary policy. Media Indonesia’s Politik dan Hukum and Internasional channels propose politics and international_news. Other publishers retain their existing candidate mappings pending a cross-publisher semantic review. I keep the original category, candidate label, and human-verified label separate so that automatic mapping does not become unverified ground truth.
 
 PostgreSQL also maintains the operational state of the ingestion pipeline:
 
-| Table | Responsibility |
-|---|---|
-| `publishers` | Publisher registry |
-| `url_registry` | URL identity and processing status |
-| `scrape_runs` | Ingestion execution history |
-| `scrape_run_items` | Individual URL attempts |
-| `raw_documents` | R2 object references and checksums |
-| `articles` | Structured article content |
-| `article_labels` | Candidate and verified labels |
-| `ingestion_coverage` | Recorded discovery scope and status |
+| Table                 | Responsibility                                                |
+| --------------------- | ------------------------------------------------------------- |
+| `publishers`          | Publisher registry                                            |
+| `url_registry`        | URL identity and processing status                            |
+| `scrape_runs`         | Ingestion execution history                                   |
+| `scrape_run_items`    | Individual URL attempts                                       |
+| `raw_documents`       | R2 object references and checksums                            |
+| `articles`            | Structured article content                                    |
+| `article_labels`      | Candidate and verified labels                                 |
+| `ingestion_coverage`  | Recorded discovery scope and status                           |
 | `article_discoveries` | Observed channel, listing URL, page number, run and timestamp |
 
 #### Gold — Research dataset
@@ -119,18 +119,18 @@ The manifest records dataset version, article count, checksum, and class and spl
 
 ### 1.5 Data engineering stack
 
-| Technology | Role |
-|---|---|
-| Python, uv | Pipeline execution and dependency management |
-| HTTPX | HTTP requests |
-| BeautifulSoup | HTML and metadata extraction |
-| Pydantic | Article schema validation |
-| PostgreSQL | Structured data and persistent pipeline state |
-| SQLAlchemy, psycopg, Alembic | Database access and schema migrations |
-| Cloudflare R2, boto3 | S3-compatible object storage |
-| pandas, PyArrow | Corpus construction and Parquet export |
-| GitHub Actions | Cloud execution and planned daily scheduling |
-| pytest | Automated testing |
+| Technology                   | Role                                          |
+| ---------------------------- | --------------------------------------------- |
+| Python, uv                   | Pipeline execution and dependency management  |
+| HTTPX                        | HTTP requests                                 |
+| BeautifulSoup                | HTML and metadata extraction                  |
+| Pydantic                     | Article schema validation                     |
+| PostgreSQL                   | Structured data and persistent pipeline state |
+| SQLAlchemy, psycopg, Alembic | Database access and schema migrations         |
+| Cloudflare R2, boto3         | S3-compatible object storage                  |
+| pandas, PyArrow              | Corpus construction and Parquet export        |
+| GitHub Actions               | Cloud execution and planned daily scheduling  |
+| pytest                       | Automated testing                             |
 
 ### 1.6 Data engineering repository structure
 
@@ -160,9 +160,10 @@ I have finalized the ANTARA and CNN Indonesia ingestion workflows and added an I
 
 - [ANTARA ingestion report](docs/antara_scrapping.md)
 - [CNN Indonesia ingestion report](docs/cnn_scrapping.md)
-- [IDX Channel implementation and operator runbook](docs/IDX_INGESTION.md)
+- [IDX Channel ingestion report](docs/idx_scrapping.md)
+- [Media Indonesia ingestion report](docs/media_scrapping.md)
 
-IDX historical discovery and recovery have completed; the six-class candidate relabeling and data-quality/label audits remain pending. Media Indonesia, near-duplicate detection, final label and leakage audits, and automated daily scheduling remain pending. The current GitHub Actions workflow supports manual execution only. The Gold dataset remains a draft until the final quality checks are complete.
+I completed IDX historical acquisition and its operator-confirmed audit. I added Media Indonesia as the fourth publisher with offset pagination bounded at /2000 per channel (101 logical listing pages including the base URL), scoped discovery, and editorial body extraction. Its live acquisition and audit, near-duplicate detection, final cross-publisher label and leakage audits, and automated daily scheduling remain pending. The current GitHub Actions workflow supports manual execution only. The Gold dataset remains a draft until the final quality checks are complete.
 
 <!--
 Append future project domains here as implementation and evaluation progress.
