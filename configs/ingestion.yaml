@@ -31,7 +31,7 @@ publishers:
         - name: bursa
           first_url: "https://www.antaranews.com/ekonomi/bursa"
           url_template: "https://www.antaranews.com/ekonomi/bursa/{page}"
-          candidate_label: finance
+          candidate_label: market_news
         - name: bisnis
           first_url: "https://www.antaranews.com/ekonomi/bisnis"
           url_template: "https://www.antaranews.com/ekonomi/bisnis/{page}"

@@ -17,7 +17,7 @@ def test_taxonomy_and_source_mappings():
     assert data['taxonomy_version'] == labeling.TAXONOMY_VERSION == manifest['dataset']['taxonomy']['version']
     assert set(manifest['dataset']['volume']['valid_records_by_class']) == labeling.CANONICAL
     assert labeling.channel_mapping('idxchannel') == {'market-news':'market_news','technology':'technology'}
-    assert labeling.channel_mapping('antara')['bursa']=='finance'
+    assert labeling.channel_mapping('antara')['bursa']=='market_news'
     assert labeling.channel_mapping('cnn_indonesia')['keuangan']=='finance'
     assert {x['raw_category']:x['candidate_label'] for x in data['source_category_mappings']['idxchannel']} == labeling.channel_mapping('idxchannel')
     assert labeling.resolve(['market-news','technology'],labeling.channel_mapping('idxchannel'))[:2] == (None,'label_conflict')

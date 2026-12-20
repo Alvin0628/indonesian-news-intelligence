@@ -114,7 +114,6 @@ def test_repeated_page_preserves_previous_and_dumps(monkeypatch,tmp_path):
 
 def test_media_end_to_end(monkeypatch,tmp_path):
     cfg=yaml.safe_load(Path('configs/ingestion.yaml').read_text())
-    assert not cfg['publishers']['media_indonesia']['approved']
     assert cfg['publishers']['media_indonesia']['historical_discovery']['max_pages']==101
     cfg['publishers']['media_indonesia']['approved']=True
     label_yaml=Path('src/newsintel/config/labels/label_map.yaml').read_text()

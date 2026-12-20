@@ -73,7 +73,7 @@ def test_numbered_callback_uses_verified_first_url():
     assert out[1][2:]==(BASE+'/politik/2',2)
 
 
-@pytest.mark.parametrize('channels,expected',[(['politik'],('politics','mapping_candidate')),(['finansial','bursa'],('finance','mapping_candidate')),(['politik','bisnis'],(None,'label_conflict')),([], (None,'review_required')),(['politIK'],(None,'review_required'))])
+@pytest.mark.parametrize('channels,expected',[(['politik'],('politics','mapping_candidate')),(['finansial'],('finance','mapping_candidate')),(['bursa'],('market_news','mapping_candidate')),(['finansial','bursa'],(None,'label_conflict')),(['politik','bisnis'],(None,'label_conflict')),([], (None,'review_required')),(['politIK'],(None,'review_required'))])
 def test_label_resolution(channels,expected):
     assert resolve(channels,channel_mapping('antara'))[:2]==expected
 

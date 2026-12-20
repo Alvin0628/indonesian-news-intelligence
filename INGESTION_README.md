@@ -33,14 +33,14 @@ I separate historical discovery from recovery. Discovery registers URLs and reco
 
 | Publisher       | Discovery strategy             | Configured historical scope                                                 | Candidate label policy |
 | --------------- | ------------------------------ | --------------------------------------------------------------------------- | ---------------------- |
-| ANTARA          | Numbered category listings     | Up to 100 pages per channel                                                 | `antara-channel-v1`    |
+| ANTARA          | Numbered category listings     | Up to 100 pages per channel                                                 | `antara-channel-v2`    |
 | CNN Indonesia   | Numbered index listings        | Up to 200 pages per channel                                                 | `cnn-channel-v1`       |
 | IDX Channel     | Date-based index and Load More | Daily index across the research period; up to 100 requests per date/channel | `idx-channel-v2`       |
 | Media Indonesia | Offset pagination              | Base URL through offset 2,000 (101 logical pages per channel)               | `media-channel-v1`     |
 
 ### ANTARA
 
-I use numbered category listings, such as `/politik` followed by `/politik/2`, with a maximum of 100 pages per channel. I collect Politik, Dunia, Finansial, Bursa, Bisnis, and Tekno and use their observed listing channels as candidate-label evidence. Finansial and Bursa retain their original Finance mapping pending the global Market News consistency review.
+I use numbered category listings, such as `/politik` followed by `/politik/2`, with a maximum of 100 pages per channel. I collect Politik, Dunia, Finansial, Bursa, Bisnis, and Tekno and use their observed listing channels as candidate-label evidence. Finansial proposes Finance and Bursa proposes Market News under antara-channel-v2.
 
 I implemented the `antara-0.2` parser to separate editorial text from publisher boilerplate, related news, bylines, and datelines. The page cap limits discoverable historical coverage, so some channels do not reach the beginning of the research period.
 

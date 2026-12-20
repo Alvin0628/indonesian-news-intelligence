@@ -148,7 +148,7 @@ A model prediction must be stored separately from all ground-truth/source-label 
 | Market News | 1 | `market_news` | Review the dominant angle against `finance`, `business`, and the other classes. |
 | Technology | 89397 | `technology` | Distinguish technical developments from business or political coverage. |
 
-The mappings are implemented in `configs/ingestion.yaml` with policy `idx-channel-v2`. Taxonomy 0.2.0 introduces Market News as the sixth canonical class. Prior ANTARA/CNN candidates are retained for now; audit their finance and business candidates against the new market-news boundary during corpus construction, especially ANTARA Bursa. Existing verified labels are protected and may require human re-review under the revised taxonomy. The raw publisher channel is preserved separately. Conflicts or missing evidence require review; sample agreement is not population-wide accuracy.
+The mappings are implemented in `configs/ingestion.yaml` with policy `idx-channel-v2`. Taxonomy 0.2.0 introduces Market News as the sixth canonical class. ANTARA Bursa now proposes Market News under antara-channel-v2, while Finansial remains Finance. I retain CNN mappings and audit finance and business candidates against the market-news boundary during corpus construction. Existing verified labels are protected and may require human re-review under the revised taxonomy. The raw publisher channel is preserved separately. Conflicts or missing evidence require review; sample agreement is not population-wide accuracy.
 
 
 ## Media Indonesia source mappings

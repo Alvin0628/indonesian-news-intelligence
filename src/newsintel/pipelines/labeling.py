@@ -6,7 +6,7 @@ from sqlalchemy import select, or_
 from sqlalchemy.dialects.postgresql import insert
 from newsintel.storage import models as m
 
-POLICY_VERSION = 'antara-channel-v1'
+POLICY_VERSION = 'antara-channel-v2'
 CHANNEL_POLICIES = {'antara': POLICY_VERSION, 'cnn_indonesia': 'cnn-channel-v1', 'idxchannel': 'idx-channel-v2', 'media_indonesia': 'media-channel-v1'}
 TAXONOMY_VERSION = '0.2.0'
 CANONICAL = {'politics','technology','finance','business','international_news','market_news'}
