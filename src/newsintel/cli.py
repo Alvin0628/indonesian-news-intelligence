@@ -23,7 +23,7 @@ def main():
     p.add_argument('--start-date',type=date.fromisoformat);p.add_argument('--end-date',type=date.fromisoformat)
     p.add_argument('--limit',type=int,help='ingest default: 20; reparse default: all old-parser rows')
     p.add_argument('--listing');p.add_argument('--listing-url');p.add_argument('--article')
-    p.add_argument('--channel');p.add_argument('--max-pages',type=int,help='numbered: final listing page; IDX: maximum requests per date/channel (including first page)');p.add_argument('--start-page',type=int,help='numbered backfill: first page (requires one channel); max-pages is the final page');p.add_argument('--discover-only',action='store_true')
+    p.add_argument('--channel');p.add_argument('--max-pages',type=int,help='numbered/Media: final logical listing page; IDX: maximum requests per date/channel (including first page)');p.add_argument('--start-page',type=int,help='numbered/Media backfill: first logical page (requires one channel); max-pages is the final page');p.add_argument('--discover-only',action='store_true')
     p.add_argument('--apply',action='store_true',help='commit reparse or label changes; otherwise preview only')
     p.add_argument('--output',help='new CSV path for label-sample');p.add_argument('--input',help='reviewed CSV for label-score');p.add_argument('--key',help='separate sampling key CSV')
     p.add_argument('--per-label',type=int,default=30);p.add_argument('--seed',type=int,default=42)
@@ -57,7 +57,7 @@ def main():
         if a.max_pages is not None and not 1<=a.max_pages<=profile.get('historical_discovery',{}).get('max_pages',100): p.error('invalid max-pages')
         if a.start_page is not None:
             spec=profile.get('historical_discovery',{})
-            if a.mode!='backfill' or not a.channel or spec.get('strategy')!='numbered_pagination': p.error('--start-page requires numbered backfill and --channel')
+            if a.mode!='backfill' or not a.channel or spec.get('strategy') not in ('numbered_pagination','offset_pagination'): p.error('--start-page requires numbered/offset backfill and --channel')
             if not 1<=a.start_page<=(a.max_pages or spec.get('max_pages',100)): p.error('invalid start-page bounds')
         if a.mode=='recovery' and (a.discover_only or a.max_pages): p.error('recovery does not discover pages')
         if start>=end: p.error('invalid date range')

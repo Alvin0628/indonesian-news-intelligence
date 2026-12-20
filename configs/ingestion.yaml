@@ -3,7 +3,15 @@ request_delay_seconds: 2
 publishers:
   antara:
     approved: true
-    seeds: [https://www.antaranews.com/politik, https://www.antaranews.com/tekno, https://www.antaranews.com/ekonomi/finansial, https://www.antaranews.com/ekonomi/bursa, https://www.antaranews.com/ekonomi/bisnis, https://www.antaranews.com/dunia]
+    seeds:
+      [
+        https://www.antaranews.com/politik,
+        https://www.antaranews.com/tekno,
+        https://www.antaranews.com/ekonomi/finansial,
+        https://www.antaranews.com/ekonomi/bursa,
+        https://www.antaranews.com/ekonomi/bisnis,
+        https://www.antaranews.com/dunia,
+      ]
     historical_discovery:
       strategy: numbered_pagination
       max_pages: 100
@@ -39,7 +47,14 @@ publishers:
     approval_notes: Pending terms, robots, archive and parser audit
   cnn_indonesia:
     approved: true
-    seeds: [https://www.cnnindonesia.com/politik/indeks/4, https://www.cnnindonesia.com/internasional/indeks/6, https://www.cnnindonesia.com/keuangan/indeks/38, https://www.cnnindonesia.com/bisnis/indeks/40, https://www.cnnindonesia.com/teknologi/indeks/8]
+    seeds:
+      [
+        https://www.cnnindonesia.com/politik/indeks/4,
+        https://www.cnnindonesia.com/internasional/indeks/6,
+        https://www.cnnindonesia.com/keuangan/indeks/38,
+        https://www.cnnindonesia.com/bisnis/indeks/40,
+        https://www.cnnindonesia.com/teknologi/indeks/8,
+      ]
     historical_discovery:
       strategy: numbered_pagination
       max_pages: 200
@@ -112,9 +127,21 @@ publishers:
     seeds: []
     approval_notes: Pending terms, robots, archive and parser audit
   media_indonesia:
-    approved: false
-    seeds: []
-    approval_notes: Pending terms, robots, archive and parser audit
+    approved: true
+    seeds:
+      [
+        https://mediaindonesia.com/politik-dan-hukum,
+        https://mediaindonesia.com/internasional,
+      ]
+    historical_discovery:
+      strategy: offset_pagination
+      max_pages: 101
+      channels:
+        - name: politik-dan-hukum
+          candidate_label: politics
+        - name: internasional
+          candidate_label: international_news
+    approval_notes: Offline samples validated; enable only after permission and robots review
   tek_id:
     approved: false
     seeds: []

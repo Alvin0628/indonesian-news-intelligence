@@ -12,6 +12,7 @@ from newsintel.ingestion.discovery import collect
 from newsintel.ingestion.http_client import Fetcher
 from newsintel.pipelines.labeling import label, CHANNEL_POLICIES
 from newsintel.ingestion.daily_archive import daily_collect
+from newsintel.ingestion.offset_archive import offset_collect
 from newsintel.pipelines.quality import content_hash
 
 def run(engine,store,source,start,end,mode,limit,channel=None,max_pages=None,discover_only=False,start_page=1):
@@ -21,8 +22,9 @@ def run(engine,store,source,start,end,mode,limit,channel=None,max_pages=None,dis
     adapter=importlib.import_module('newsintel.ingestion.sources.'+source)
     numbered=mode in ('backfill','incremental') and profile.get('historical_discovery',{}).get('strategy')=='numbered_pagination'
     daily=mode in ('backfill','incremental') and profile.get('historical_discovery',{}).get('strategy')=='daily_load_more'
-    scoped=numbered or daily
-    if start_page != 1 and (not numbered or mode!='backfill' or not channel): raise ValueError('start_page requires numbered backfill and one channel')
+    offset=mode in ('backfill','incremental') and profile.get('historical_discovery',{}).get('strategy')=='offset_pagination'
+    scoped=numbered or daily or offset
+    if start_page != 1 and (not (numbered or offset) or mode!='backfill' or not channel): raise ValueError('start_page requires numbered/offset backfill and one channel')
     if not 1<=start_page<= (max_pages if max_pages is not None else profile.get('historical_discovery',{}).get('max_pages',100)): raise ValueError('invalid page bounds')
     seeds=archive_seeds(profile,adapter,start,end) if mode=='backfill' and not scoped else profile['seeds'] if mode=='incremental' else []
     if (channel is not None or discover_only) and not (scoped or (mode=='recovery' and channel and not discover_only and source in CHANNEL_POLICIES)): raise ValueError('channel/discover-only require scoped discovery')
@@ -48,6 +50,11 @@ def run(engine,store,source,start,end,mode,limit,channel=None,max_pages=None,dis
             spec=profile['historical_discovery']; channels=[x for x in spec['channels'] if channel is None or x['name']==channel]
             cap=(1 if mode=='incremental' else spec['max_pages']) if max_pages is None else min(max_pages,spec['max_pages'])
             found,pages,truncated,reports=numbered_collect(fetch,adapter,channels,cap,persist,start_page=start_page)
+        elif offset:
+            spec=profile['historical_discovery']
+            channels=[x for x in spec['channels'] if channel is None or x['name']==channel]
+            cap=(1 if mode=='incremental' else spec['max_pages']) if max_pages is None else min(max_pages,spec['max_pages'])
+            found,pages,truncated,reports=offset_collect(fetch,adapter,channels,cap,persist,start_page=start_page)
         elif daily:
             spec=profile['historical_discovery']
             channels=[x for x in spec['channels'] if channel is None or x['name']==channel]
@@ -78,7 +85,7 @@ def run(engine,store,source,start,end,mode,limit,channel=None,max_pages=None,dis
                 else:
                     html=fetch.get(url);key,digest=store.save(source,html)
                     with engine.begin() as c: upsert(c,m.raw,dict(url=url,object_key=key,sha256=digest),['url'])
-                article=adapter.parse_article(html,expected_url=url) if source=='idxchannel' else adapter.parse_article(html)
+                article=adapter.parse_article(html,expected_url=url) if source in ('idxchannel','media_indonesia') else adapter.parse_article(html)
                 if not start<=article.published_at<end:
                     state='out_of_window'; outside+=1 # retained for explicit historical runs
                 else:
@@ -97,7 +104,7 @@ def run(engine,store,source,start,end,mode,limit,channel=None,max_pages=None,dis
             with engine.begin() as c:
                 upsert(c,m.registry,dict(url=url,source=source,status=state,error=error),['url']);upsert(c,m.items,dict(run_id=run_id,url=url,status=state,error=error),['run_id','url'])
             if stop: break
-        label_result=label(engine,source,apply=True) if source in CHANNEL_POLICIES and not (daily and discover_only) else None
+        label_result=label(engine,source,apply=True) if source in CHANNEL_POLICIES and not ((daily or offset) and discover_only) else None
         status='partial' if daily and discover_only and truncated else 'discovery_only' if discover_only else 'partial' if failed or len(candidates)>attempted or truncated else 'discovery_complete'
     finally:
         fetch.close()

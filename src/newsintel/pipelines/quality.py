@@ -6,7 +6,7 @@ from collections import Counter, defaultdict
 from pathlib import Path
 from sqlalchemy import select
 from newsintel.storage import models as m
-from newsintel.ingestion.sources import antara, cnn_indonesia, idxchannel
+from newsintel.ingestion.sources import antara, cnn_indonesia, idxchannel, media_indonesia
 from newsintel.pipelines.labeling import CANONICAL
 
 
@@ -22,6 +22,7 @@ def audit(engine, source):
     from zoneinfo import ZoneInfo
     lengths=Counter(); months=Counter(); cats=Counter(); flags=Counter({k:0 for k in ('missing_hash','missing_date','missing_title','missing_body','missing_category','provenance_unavailable','copyright','notice','related','byline','editor','dateline_in_body')}); versions=Counter(); hashes=Counter(); samples=[]; channels=defaultdict(set)
     for url,ch in evidence: channels[url].add(ch)
+    if source == 'media_indonesia': flags.update({'advertisement':0,'encoding_replacement':0})
     dates=[]; total_length=0; body_lengths=[]
     for r in rows:
         body=r['main_text'] or ''; n=len(body); total_length+=n; body_lengths.append(n)
@@ -45,13 +46,16 @@ def audit(engine, source):
         if source == 'idxchannel':
             for key, pattern in [('advertisement','advertisement'),('dateline_in_body','idxchannel –')]:
                 if pattern in body.casefold(): flags[key]+=1; found.append(key)
+        if source == 'media_indonesia':
+            for key, pattern in [('advertisement','advertisement'),('notice','cek berita dan artikel'),('related','baca juga :'),('editor','editor :'),('encoding_replacement','\ufffd')]:
+                if pattern in body.casefold(): flags[key]+=1; found.append(key)
         if source == 'antara' and antara.DATELINE.match(body): flags['dateline_in_body']+=1; found.append('dateline_in_body')
         if found and len(samples)<20: samples.append({'url':r['url'],'flags':found})
     return {'source':source,'total':len(rows),'oldest':min(dates).isoformat() if dates else None,'newest':max(dates).isoformat() if dates else None,'avg_body_length':round(total_length/len(rows),1) if rows else None,'min_body_length':min(body_lengths,default=None),'max_body_length':max(body_lengths,default=None),'length_distribution':dict(lengths),'monthly':dict(sorted(months.items())),'raw_categories':dict(cats),'parser_versions':dict(versions),'exact_duplicate_excess':sum(n-1 for n in hashes.values()),'flags':dict(flags),'label_statuses':dict(Counter(s or 'unlabelled' for _,s,_ in states)),'candidate_labels':dict(Counter(v or '(none)' for _,_,v in states)),'channel_article_counts':dict(Counter(ch for r in rows for ch in channels[r['url']])),'flagged_examples':samples}
 
 
 def reparse(engine, store, source, apply=False, limit=None):
-    adapter = {'antara': antara, 'cnn_indonesia': cnn_indonesia, 'idxchannel': idxchannel}.get(source)
+    adapter = {'antara': antara, 'cnn_indonesia': cnn_indonesia, 'idxchannel': idxchannel, 'media_indonesia': media_indonesia}.get(source)
     if adapter is None: raise ValueError('unsupported reparse source')
     with engine.connect() as c:
         q=select(m.articles,m.raw.c.object_key,m.raw.c.sha256).select_from(m.articles.outerjoin(m.raw,m.articles.c.url==m.raw.c.url)).where(m.articles.c.source==source, m.articles.c.parser_version.is_distinct_from(adapter.PARSER_VERSION)).order_by(m.articles.c.url)
@@ -62,7 +66,7 @@ def reparse(engine, store, source, apply=False, limit=None):
             counts['raw_unavailable']+=1; continue
         try:
             html=store.read(r['object_key'],r['sha256'])
-            a=adapter.parse_article(html,expected_url=r['url']) if source=='idxchannel' else adapter.parse_article(html)
+            a=adapter.parse_article(html,expected_url=r['url']) if source in ('idxchannel','media_indonesia') else adapter.parse_article(html)
             # Reject unexpected identity or timestamp changes; repair body only.
             if a.title!=r['title'] or a.published_at!=r['published_at']:
                 raise ValueError('title or publication time mismatch')
@@ -78,7 +82,7 @@ def reparse(engine, store, source, apply=False, limit=None):
 
 def sample_labels(engine, source, path, per_label=30, seed=42):
     """Stratified by candidate and channel combination; blind CSV and separate key."""
-    adapter = {'antara': antara, 'cnn_indonesia': cnn_indonesia, 'idxchannel': idxchannel}.get(source)
+    adapter = {'antara': antara, 'cnn_indonesia': cnn_indonesia, 'idxchannel': idxchannel, 'media_indonesia': media_indonesia}.get(source)
     if adapter is None: raise ValueError('unsupported label sampling source')
     with engine.connect() as c:
         rows=c.execute(select(m.articles.c.url,m.articles.c.title,m.articles.c.main_text,m.articles.c.raw_category,m.articles.c.content_hash,m.labels.c.candidate_label).join(m.labels).where(m.articles.c.source==source,m.labels.c.status=='mapping_candidate',m.articles.c.parser_version==adapter.PARSER_VERSION).order_by(m.articles.c.url)).mappings().all()

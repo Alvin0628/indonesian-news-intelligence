@@ -51,7 +51,11 @@ source_category_mappings:
   investor: []
   katadata: []
   tempo: []
-  media_indonesia: []
+  media_indonesia:
+    - raw_category: politik-dan-hukum
+      candidate_label: politics
+    - raw_category: internasional
+      candidate_label: international_news
   tek_id: []
   dailysocial: []
 policy:

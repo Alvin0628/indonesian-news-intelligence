@@ -10,6 +10,8 @@ def test_adapter(source):
     if source=="cnn_indonesia": html=html.replace("<article>",'<div id="article-content-body" class="detail__body-text">').replace("</article>","</div>")
     if source=='idxchannel':
         html=html.replace('<article>','<link rel="canonical" href="https://www.idxchannel.com/market-news/test"><div class="detail--article"><div class="article--content"><div id="detail"><div class="content"><div class="text-body--">').replace('</article>','</div></div></div></div></div>')
+    if source=='media_indonesia':
+        html=html.replace('<article>','<link rel="canonical" href="https://mediaindonesia.com/internasional/123/test"><section class="detail"><div class="article">').replace('</article>','</div></section>')
     assert adapter.parse_article(html).title=='Test' 
 def test_host():
     assert allowed('https://www.detik.com/a','detik.com')

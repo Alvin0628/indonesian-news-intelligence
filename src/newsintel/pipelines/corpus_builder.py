@@ -7,7 +7,7 @@ import pandas as pd
 from sqlalchemy import select, or_, func
 from newsintel.storage import models as m
 from newsintel.storage.object_store import Store
-from newsintel.ingestion.sources import antara, cnn_indonesia, idxchannel
+from newsintel.ingestion.sources import antara, cnn_indonesia, idxchannel, media_indonesia
 from newsintel.pipelines.labeling import CANONICAL, TAXONOMY_VERSION
 
 
@@ -23,7 +23,8 @@ def eligible_query(start_date, end_date):
         func.length(m.articles.c.content_hash)==64,
         or_(m.articles.c.source!='antara',m.articles.c.parser_version==antara.PARSER_VERSION),
         or_(m.articles.c.source!='cnn_indonesia',m.articles.c.parser_version==cnn_indonesia.PARSER_VERSION),
-        or_(m.articles.c.source!='idxchannel',m.articles.c.parser_version==idxchannel.PARSER_VERSION)
+        or_(m.articles.c.source!='idxchannel',m.articles.c.parser_version==idxchannel.PARSER_VERSION),
+        or_(m.articles.c.source!='media_indonesia',m.articles.c.parser_version==media_indonesia.PARSER_VERSION)
     ).order_by(m.articles.c.url)
 
 
