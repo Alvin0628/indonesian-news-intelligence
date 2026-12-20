@@ -1,7 +1,3 @@
-# ANTARA template v2 — latest upgrade
-
-For installation, additive migration, repair of existing articles from R2, six-channel discovery, automatic labelling and label-quality audit, follow **[docs/ANTARA_BACKFILL.md](docs/ANTARA_BACKFILL.md)**. The instructions in that runbook supersede the older pilot instructions below.
-
 # Indonesian News Intelligence
 
 ## Project overview
@@ -16,15 +12,16 @@ I designed a modular Python ingestion pipeline to collect, process, and store In
 
 ### 1.1 Data sources
 
-I selected 15 target publishers to capture different editorial styles and domain-specific vocabulary across five categories: **Finance, Business, Politics, Technology, and International News**.
+I selected four publishers for my historical research corpus, while retaining other adapter stubs for future expansion. I keep six canonical classes: **Finance, Market News, Business, Politics, Technology, and International News**.
 
-| Publisher group | Sources |
-|---|---|
-| General news | ANTARA, Detik, CNN Indonesia, Kompas, Liputan6 |
-| Finance and business | CNBC Indonesia, Kontan, Bisnis Indonesia, IDX Channel, Investor Daily, Katadata |
-| Politics and technology focused | Tempo, Media Indonesia, Tek.id, DailySocial |
+| Publisher | Current target channels | Status |
+|---|---|---|
+| ANTARA | Politik, Tekno, Finansial, Bursa, Bisnis, Dunia | Historical ingestion and label review completed |
+| CNN Indonesia | Politik, Internasional, Keuangan, Bisnis, Teknologi | Historical ingestion and label review completed |
+| IDX Channel | Market News, Technology | Historical discovery and recovery completed; labeling audit pending |
+| Media Indonesia | Politics, International News | Planned |
 
-My historical research period is January 1–December 8, 2026 (Asia/Jakarta). I aim to collect 12,000–15,000 raw articles and construct a corpus of approximately 10,000 valid articles, with a minimum requirement of 5,000.
+My historical research period is January 1–December 11, 2026 (Asia/Jakarta), inclusive. I collect as many eligible articles as feasible, with a minimum requirement of 5,000 valid unique records after quality control.
 
 All publishers are subject to access, usage permission, and parser validation before activation.
 
@@ -59,7 +56,7 @@ The acquisition process follows these steps:
 4. Compress the raw HTML, calculate its SHA-256 checksum, and upload it to R2.
 5. Parse the article and store the structured result in PostgreSQL.
 
-I extract article fields using JSON-LD, HTML metadata, publisher-specific CSS selectors, and a generic article fallback. Pydantic validates the extracted fields before persistence.
+I extract article fields using JSON-LD, HTML metadata, and publisher-specific CSS selectors. Validated adapters require their editorial body selector rather than accepting unrelated fallback content. Pydantic validates the extracted fields before persistence.
 
 I designed three ingestion modes:
 
@@ -89,7 +86,7 @@ This layer preserves the original input for debugging, reproducibility, and pars
 
 I transform raw HTML into a consistent article schema and store the results in PostgreSQL. This includes the article URL, publisher, title, main text, publication date, scraping timestamp, raw category, and parser version.
 
-I map publisher categories to my five canonical classes using a YAML configuration. I keep the original category, candidate label, and human-verified label separate so that automatic mapping does not become unverified ground truth.
+I map observed publisher channel membership to my six canonical classes using a YAML configuration and preserve listing provenance. IDX Market News proposes the separate market_news class; IDX Technology proposes technology. Market News focuses on traded assets, securities and market movements, whereas Finance focuses on institutions, services and monetary policy. Other publishers retain their existing candidate mappings pending a cross-publisher semantic review. I keep the original category, candidate label, and human-verified label separate so that automatic mapping does not become unverified ground truth.
 
 PostgreSQL also maintains the operational state of the ingestion pipeline:
 
@@ -159,11 +156,13 @@ news_intelligence/
 
 ### 1.7 Implementation status
 
-I have implemented the initial ingestion engine, 15 candidate publisher adapters, database schema, R2 client, and draft Parquet exporter. The repository has passed 21 local unit tests, including synthetic parser tests.
+I have finalized the ANTARA and CNN Indonesia ingestion workflows and added an IDX Channel adapter for date-based archive discovery. IDX follows the actual Load More links emitted by the publisher, stores each listing observation, and reuses my existing recovery, R2, PostgreSQL, and label review workflows.
 
-The system is currently an integrated pilot. Live publisher validation, cloud integration testing, historical archive discovery, near-duplicate detection, final label and leakage audits, and automatic daily scheduling remain pending. The current GitHub Actions workflow supports manual execution only, and the exported dataset remains a draft until the final quality checks are complete.
+- [ANTARA ingestion report](docs/antara_scrapping.md)
+- [CNN Indonesia ingestion report](docs/cnn_scrapping.md)
+- [IDX Channel implementation and operator runbook](docs/IDX_INGESTION.md)
 
-My next objective is to validate the acquisition and storage pipeline end-to-end before collecting the full research corpus.
+IDX historical discovery and recovery have completed; the six-class candidate relabeling and data-quality/label audits remain pending. Media Indonesia, near-duplicate detection, final label and leakage audits, and automated daily scheduling remain pending. The current GitHub Actions workflow supports manual execution only. The Gold dataset remains a draft until the final quality checks are complete.
 
 <!--
 Append future project domains here as implementation and evaluation progress.

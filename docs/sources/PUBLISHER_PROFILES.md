@@ -1,6 +1,6 @@
-# Publisher profiles — unverified hypotheses
+# Publisher profiles
 
-All profiles use JSON-LD NewsArticle/Article first, OpenGraph metadata second, source-specific body selector then article paragraphs. No selector or archive has been live verified. Seeds are intentionally empty; no scraping until permission and source audit.
+All profiles use JSON-LD NewsArticle/Article first, OpenGraph metadata second, source-specific body selector then article paragraphs. ANTARA and CNN have executed historical collection. IDX has completed historical discovery and recovery; candidate relabeling and data-quality/label audits remain pending. Other adapters remain unverified stubs; no scraping until permission and source audit.
 
 | Publisher | Host | Candidate URL regex | Candidate body selector |
 |---|---|---|---|
@@ -12,7 +12,7 @@ All profiles use JSON-LD NewsArticle/Article first, OpenGraph metadata second, s
 | cnbc_indonesia | cnbcindonesia.com | `/\d{14}-\d+-\d+/` | `.detail-text` |
 | kontan | kontan.co.id | `/news/` | `.tmpt-desk-kon` |
 | bisnis | bisnis.com | `/read/\d{8}/` | `.detailsContent` |
-| idxchannel | idxchannel.com | `/[^/]+/[^/]+` | `.detail-content` |
+| idxchannel | idxchannel.com | `^/(market-news|technology)/<slug>$` | `.detail--article .article--content #detail .content .text-body--` |
 | investor | investor.id | `/[^/]+/\d+/` | `.article-content` |
 | katadata | katadata.co.id | `/[^/]+/[^/]+/` | `.article-content` |
 | tempo | tempo.co | `/[^/]+/[^/]+` | `.detail-in` |
@@ -20,4 +20,4 @@ All profiles use JSON-LD NewsArticle/Article first, OpenGraph metadata second, s
 | tek_id | tek.id | `/[^/]+/[^/]+` | `.article-content` |
 | dailysocial | dailysocial.id | `/post/` | `.post-content` |
 
-For each source: check terms and robots, identify permitted archive/index URLs, inspect actual article HTML and publication timestamp, test multi-page content and paywalls, verify category mapping, save permitted fixtures, revise profile. Do not bypass access controls. Broad patterns for IDX, Katadata, Tempo, Tek.id require particular refinement. DailySocial archive activity must be checked.
+For each source: check terms and robots, identify permitted archive/index URLs, inspect actual article HTML and publication timestamp, test multi-page content and paywalls, verify category mapping, save permitted fixtures, revise profile. Do not bypass access controls. Broad patterns for Katadata, Tempo, Tek.id require particular refinement. IDX uses daily index date filters and explicitly linked Load More requests; see [runbook](../IDX_INGESTION.md). DailySocial archive activity must be checked.

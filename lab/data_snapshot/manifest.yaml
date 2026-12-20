@@ -9,14 +9,14 @@ dataset:
   language: "id"
   publication_period:
     start_date: "2026-01-01"
-    end_date: "2026-12-08"
+    end_date: "2026-12-11"
     date_field_for_eligibility: "published_at"
   collection:
     sources:
       - "antara"
-      - "detik"
       - "cnn_indonesia"
-      - "cnbc_indonesia"
+      - "idxchannel"
+      - "media_indonesia"
     collection_started_at: null
     snapshot_frozen_at: null
     methods:
@@ -33,15 +33,16 @@ dataset:
     records_requiring_label_review: null
     valid_records_by_class:
       finance: null
+      market_news: null
       politics: null
       business: null
       technology: null
       international_news: null
     records_by_source: null
   taxonomy:
-    version: "0.1.0"
+    version: "0.2.0"
     mapping_file: "src/newsintel/config/labels/label_map.yaml"
-    labeling_guidelines: "docs/taxonomy/labeling_guidelines.md"
+    labeling_guidelines: "docs/taxonomy/taxonomy_spec.md"
   provenance:
     code_commit: null
     data_file_format: null

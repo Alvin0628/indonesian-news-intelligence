@@ -1,16 +1,16 @@
 # News Taxonomy Specification
 
 - Project: Indonesian News Intelligence Platform
-- Version: `0.1.0`
+- Version: `0.2.0`
 - Status: Provisional — pilot audit required
-- Canonical classes: `finance`, `politics`, `business`, `technology`, `international_news`
+- Canonical classes: `finance`, `market_news`, `politics`, `business`, `technology`, `international_news`
 - Labeling approach: single-label, dominant-focus classification
 
 ## 1. Purpose
 
-This document defines the five canonical news classes used to organize the academic corpus and train/evaluate the supervised news classifier. It establishes class boundaries so that articles are assigned consistently across publishers.
+This document defines the six canonical news classes used to organize the academic corpus and train/evaluate the supervised news classifier. It establishes class boundaries so that articles are assigned consistently across publishers.
 
-The five classes are the project's proposed domain choices, I selects five classes defined here.
+The six classes are the project's selected domains. Market News is a separate semantic class, independent of the publisher name.
 
 ## 2. Global labeling principles
 
@@ -23,17 +23,17 @@ The five classes are the project's proposed domain choices, I selects five class
 
 ### 3.1 `finance` — Finance
 
-**Definition:** News whose dominant subject is financial markets, financial institutions, monetary conditions, or financial products and services.
+**Definition:** News whose dominant subject is financial institutions, banking, financial products and services, or monetary policy, rather than trading or market-price developments.
 
 **Include:**
 
-- Stock markets, bonds, securities, IPOs, and market movements.
 - Banking, lending, credit, insurance, and financial institutions.
-- Interest rates, central-bank monetary decisions, inflation when discussed primarily as a financial/monetary issue, currency and foreign-exchange markets.
+- Interest rates, central-bank monetary decisions, inflation when discussed primarily as a financial/monetary issue, monetary and foreign-exchange policy.
 - Fintech when the central story concerns a financial service, payment system, lending, investment, or financial product.
 
 **Exclude / route elsewhere:**
 
+- Traded-asset prices, securities trading, IPOs and stock-index or commodity/FX market movements → `market_news`.
 - A company's operations, expansion, product launch, or commercial strategy when the financial-market angle is not central → `business`.
 - General political competition or legislative process → `politics` or `international_news` depending on geographic scope.
 - Technology innovation where the technology itself is the dominant subject → `technology`.
@@ -51,7 +51,7 @@ The five classes are the project's proposed domain choices, I selects five class
 **Exclude / route elsewhere:**
 
 - Foreign elections, foreign governments, foreign political parties, and international diplomacy → `international_news`.
-- Monetary/financial decisions whose dominant subject is a financial mechanism or market → `finance`.
+- Monetary/financial decisions whose dominant subject is a financial or monetary mechanism → `finance`; trading or asset-price moves → `market_news`.
 - Company or industry developments → `business`.
 
 ### 3.3 `business` — Business
@@ -66,7 +66,7 @@ The five classes are the project's proposed domain choices, I selects five class
 
 **Exclude / route elsewhere:**
 
-- Listed-share performance, IPO mechanics, securities, or market movements → `finance`.
+- Listed-share performance, IPO mechanics, securities, or market movements → `market_news`.
 - Technology research/product functionality where the innovation itself is the focus → `technology`.
 - Government political process → `politics` or `international_news`.
 
@@ -95,19 +95,38 @@ The five classes are the project's proposed domain choices, I selects five class
 - Geopolitics, diplomacy, foreign relations, international organizations, cross-border disputes, and international conflicts.
 - Elections and domestic political developments in countries other than Indonesia.
 - Foreign policy and cross-border agreements when international relations are the dominant angle.
-- Major events abroad that do not primarily concern a dedicated Finance, Business, or Technology subject.
+- Major events abroad that do not primarily concern a dedicated Finance, Market News, Business, or Technology subject.
 
 **Exclude / route elsewhere:**
 
-- Foreign stock-market or monetary-policy coverage whose dominant subject is financial markets/instruments → `finance`.
+- Foreign stock-market and traded-asset movements → `market_news`; foreign monetary-policy decisions → `finance`.
 - Foreign company operations or corporate strategy → `business`.
 - Technology launches or technical developments abroad → `technology`.
+
+### 3.6 `market_news` — Market News
+
+**Definition:** News whose dominant subject is capital markets, securities and exchange trading, market prices, investor-focused developments, or traded financial and commodity assets.
+
+**Include:**
+
+- Stock indices, share prices, bonds, IPOs, listed-security transactions and investor-oriented market reports.
+- Commodity prices, FX market movements, market sentiment and trading activity.
+- Listed-company events when the primary angle is their impact on investors, securities prices or market trading.
+
+**Exclude / route elsewhere:**
+
+- Banking, lending, insurance, payments and monetary-policy decisions without a dominant traded-market angle → `finance`.
+- Corporate operations, management or strategy without a dominant market angle → `business`.
+- Political or technology events where market impact is merely incidental → `politics`, `international_news` or `technology` based on dominant focus.
+
+The IDX Market News channel is a weak candidate source, not definitive ground truth. Apply the same definition across all publishers.
 
 ## 4. Label values and workflow statuses
 
 Canonical class values are lowercase snake_case:
 
 - `finance`
+- `market_news`
 - `politics`
 - `business`
 - `technology`
@@ -121,3 +140,12 @@ Workflow status values:
 - `excluded`: the article is out of scope, not a news article, unusable, or otherwise invalid; an exclusion reason must be recorded.
 
 A model prediction must be stored separately from all ground-truth/source-label fields. Never use the model's own prediction as the ground-truth label for evaluating that model.
+
+## IDX Channel source mappings
+
+| Observed channel | Source ID | Candidate class | Review concern |
+|---|---|---|---|
+| Market News | 1 | `market_news` | Review the dominant angle against `finance`, `business`, and the other classes. |
+| Technology | 89397 | `technology` | Distinguish technical developments from business or political coverage. |
+
+The mappings are implemented in `configs/ingestion.yaml` with policy `idx-channel-v2`. Taxonomy 0.2.0 introduces Market News as the sixth canonical class. Prior ANTARA/CNN candidates are retained for now; audit their finance and business candidates against the new market-news boundary during corpus construction, especially ANTARA Bursa. Existing verified labels are protected and may require human re-review under the revised taxonomy. The raw publisher channel is preserved separately. Conflicts or missing evidence require review; sample agreement is not population-wide accuracy.

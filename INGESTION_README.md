@@ -19,7 +19,7 @@ flowchart TD
     K --> L[Gold: Parquet and manifest in R2]
 ```
 
-I start the pipeline through `cli.py`, which loads the configuration and calls `acquisition.run()`. The controller loads the selected publisher adapter and uses `discovery.collect()` to find article URLs from configured listing pages. Discovery follows explicit next-page links, filters URLs by publisher domain and article pattern, and removes repeated URLs.
+I start the pipeline through `cli.py`, which loads the configuration and calls `acquisition.run()`. The controller loads the selected publisher adapter and selects the configured discovery strategy: generic `discovery.collect()`, `backfill.numbered_collect()` for ANTARA/CNN, or `daily_archive.daily_collect()` for IDX Channel. Discovery follows explicit next-page links, filters URLs by publisher domain and article pattern, and removes repeated URLs.
 
 Before downloading an article, I check the URL registry in PostgreSQL. Already parsed articles are skipped. New or failed articles are processed using `Fetcher.get()`, which checks robots.txt and applies request delays and bounded network retries.
 
@@ -29,7 +29,7 @@ I store original article HTML in the private `newsintel-raw` R2 bucket. `Store.s
 
 ## Silver — Structured data
 
-I use the publisher adapter's `parse_article()` function to call the shared `parser.parse()` function. The parser extracts the title, article body, publication date and original category using JSON-LD, metadata and HTML selectors. The acquisition controller filters publication dates, calculates a normalized content hash and looks up the candidate category. It then writes the structured article and label record to Neon PostgreSQL. Unmapped categories require review.
+I use the publisher adapter's `parse_article()` function to call the shared `parser.parse()` function. The parser extracts the title, article body, publication date and original category using JSON-LD, metadata and HTML selectors. The acquisition controller filters publication dates, calculates a normalized content hash and delegates provenance-based candidate labeling to `pipelines/labeling.py` for ANTARA, CNN Indonesia and IDX Channel. It then writes the structured article and label record to Neon PostgreSQL. Unmapped categories require review.
 
 ## Gold — Research dataset
 
@@ -41,6 +41,7 @@ I use `corpus_builder.export()` separately from ingestion to select human-verifi
 |---|---|
 | `cli.py` | Command entry point and date window |
 | `pipelines/acquisition.py` | Coordinates discovery, fetching, parsing and storage |
+| `ingestion/daily_archive.py` | Date-by-date IDX discovery and verified Load More pagination |
 | `ingestion/discovery.py` | URL filtering, normalization and bounded pagination |
 | `ingestion/http_client.py` | HTTP requests, robots checks and network retries |
 | `ingestion/sources/*.py` | Publisher-specific URL patterns and body selectors |
@@ -60,3 +61,7 @@ uv run newsintel ingest --source antara --mode incremental --limit 5
 ```
 
 The limit is article processing attempts, not guaranteed accepted articles. I check R2 objects, PostgreSQL records, publication dates and extracted content, then repeat the run to check duplicate handling. I do not treat the current bounded listing discovery as complete historical coverage. Daily automation, publisher-specific archive validation, near-duplicate detection and final dataset quality checks remain pending.
+
+## IDX Channel historical discovery
+
+I use the public daily index for Market News (idkanal 1) and Technology (idkanal 89397). I follow the next link provided by each response, check the date and channel, and persist each valid observation before downloading articles. The canonical mappings are market_news and technology respectively (taxonomy 0.2.0, IDX mapping policy idx-channel-v2); they remain mapping candidates until human review. See [IDX Channel runbook](docs/IDX_INGESTION.md).

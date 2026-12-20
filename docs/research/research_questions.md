@@ -2,7 +2,7 @@
 
 ## RQ1 — Text Classification
 
-**How do Deep Learning and pretrained BERT-based approaches compare in classifying Indonesian news articles across the five selected news domains?**
+**How do Deep Learning and pretrained BERT-based approaches compare in classifying Indonesian news articles across the six selected news domains?**
 
 Scope of inquiry:
 
@@ -16,7 +16,7 @@ Scope of inquiry:
 
 Scope of inquiry:
 
-- Discover topics separately within each of the five classification classes.
+- Discover topics separately within each of the six classification classes.
 - Examine topic keywords, representative articles, topic distribution, and interpretability.
 - Evaluate topic quality using measures appropriate to the selected method, supported by human interpretation.
 

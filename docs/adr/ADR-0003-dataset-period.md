@@ -10,11 +10,11 @@ The initial final project corpus will use the following article-publication wind
 Planned sources, subject to access and extraction feasibility:
 
 - ANTARA News
-- Detik.com
 - CNN Indonesia
-- CNBC Indonesia
+- IDX Channel (Market News and Technology)
+- Media Indonesia (planned: politics and international news)
 
-The five proposed canonical classes are defined in `docs/taxonomy/taxonomy_spec.md`. Distribution targets are provisional until the source pilot establishes what is feasible.
+The six proposed canonical classes are defined in `docs/taxonomy/taxonomy_spec.md`. Distribution targets are provisional until the source pilot establishes what is feasible.
 
 ## Separation from production ingestion
 
